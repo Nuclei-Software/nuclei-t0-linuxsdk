@@ -1,0 +1,325 @@
+/dts-v1/;
+
+#include "nuclei-t0-pinfunc.h"
+#include "nuclei_t0soc.dtsi"
+
+/ {
+  compatible = "nuclei,t0soc-evb", "nuclei,t0soc";
+  model = "nuclei,t0soc-evb";
+
+  chosen {
+      bootargs = "earlycon=sbi console=ttyNUC0 clk_ignore_unused";
+      stdout-path = "serial0";
+  };
+
+  aliases {
+    serial0 = &uart0;
+  };
+
+  memory@0 {
+    device_type = "memory";
+    reg = <0x0 0x0 0x0 0x80000000>;
+  };
+
+  reserved-memory {
+    #address-cells = <2>;
+    #size-cells = <2>;
+    ranges;
+
+    xec0_buf_memory: region@7E000000 {
+        no-map;
+        reg = <0x0 0x7E000000 0x0 0x38000>;
+    };
+
+    xec1_buf_memory: region@7E038000 {
+        no-map;
+        reg = <0x0 0x7E038000 0x0 0x38000>;
+    };
+
+    xec0_desc_memory: region@7E070000 {
+        no-map;
+        reg = <0x0 0x7E070000 0x0 0x8000>;
+    };
+
+    xec1_desc_memory: region@7E078000 {
+        no-map;
+        reg = <0x0 0x7E078000 0x0 0x8000>;
+    };
+
+    rtos_memory: region@7E080000 {
+        no-map;
+        reg = <0x0 0x7E080000 0x0 0x80000>;
+    };
+
+    rpmsg_reserved: rpmsg@7E100000 {
+        no-map;
+        reg = <0x0 0x7E100000 0x0 0x10000>;
+    };
+
+    rpmsg_dma_reserved:rpmsg_dma@7E110000 {
+        compatible = "shared-dma-pool";
+        no-map;
+        reg = <0 0x7E110000 0 0xF0000>;
+    };
+  };
+};
+
+/* Board pin routing */
+&iomuxc {
+    pinctrl_uart0: uart0grp {
+        nuclei,pins = <
+            PAD_LS(19, 0, USART0_RX)
+            PAD_LS(20, 0, USART0_TX)
+        >;
+    };
+
+    pinctrl_advtimer2: advtimer2grp {
+        /* Board routing starts at PAD51; verify against the final Timer2 IOMUX table. */
+        nuclei,pins = <
+            PAD_LS(51, 2, ADVANCED_TIMER2_CH1)
+            PAD_LS(52, 2, ADVANCED_TIMER2_CH2)
+            PAD_LS(53, 2, ADVANCED_TIMER2_CH3)
+            PAD_LS(54, 2, ADVANCED_TIMER2_CH4)
+            PAD_LS(55, 2, ADVANCED_TIMER2_CH1N)
+            PAD_LS(56, 2, ADVANCED_TIMER2_CH2N)
+            PAD_LS(57, 2, ADVANCED_TIMER2_CH3N)
+        >;
+    };
+
+    pinctrl_i2c0: i2c0grp {
+        nuclei,pins = <
+            PAD_LS(36, 1, I2C0_SCL)
+            PAD_LS(37, 1, I2C0_SDA)
+        >;
+        bias-pull-up;
+    };
+
+    pinctrl_spi0: spi0grp {
+        nuclei,pins = <
+            PAD0_G0_HS0_QSPI_XIP0_CS_0
+            PAD4_G0_HS0_QSPI_XIP0_SCK
+            PAD5_G0_HS0_QSPI_XIP0_DQ_0
+            PAD1_G0_HS0_QSPI_XIP0_DQ_1
+        >;
+    };
+
+    pinctrl_spi2: spi2grp {
+        nuclei,pins = <
+            PAD137_G6_HS0_QSPI_XIP2_CS_0
+            PAD150_G7_HS0_QSPI_XIP2_SCK
+            PAD148_G7_HS0_QSPI_XIP2_DQ_0
+            PAD136_G6_HS0_QSPI_XIP2_DQ_1
+        >;
+    };
+
+    pinctrl_sdio0: sdio0grp {
+        nuclei,pins = <
+            PAD9_G0_HS0_SDIO0_SDCLK
+            PAD8_G0_HS0_SDIO0_SDCMD
+            PAD7_G0_HS0_SDIO0_SDDATA0
+            PAD6_G0_HS0_SDIO0_SDDATA1
+            PAD11_G0_HS0_SDIO0_SDDATA2
+            PAD10_G0_HS0_SDIO0_SDDATA3
+        >;
+    };
+
+    pinctrl_hs_sdio0: hs_sdio0grp {
+        nuclei,pins = <
+            PAD129_G6_HS0_HS_SDIO0_SDCLK
+            PAD130_G6_HS0_HS_SDIO0_SDCLKIN
+            PAD131_G6_HS0_HS_SDIO0_SDCMD_DIR
+            PAD132_G6_HS0_HS_SDIO0_SDDATA0_DIR
+            PAD133_G6_HS0_HS_SDIO0_SDDATA123_DIR
+            PAD134_G6_HS0_HS_SDIO0_SDCMD
+            PAD138_G6_HS0_HS_SDIO0_SDDATA0
+            PAD139_G6_HS0_HS_SDIO0_SDDATA1
+            PAD140_G6_HS0_HS_SDIO0_SDDATA2
+            PAD141_G6_HS0_HS_SDIO0_SDDATA3
+            PAD142_G6_HS0_HS_SDIO0_SDDATA4
+            PAD143_G6_HS0_HS_SDIO0_SDDATA5
+            PAD144_G6_HS0_HS_SDIO0_SDDATA6
+            PAD145_G6_HS0_HS_SDIO0_SDDATA7
+        >;
+    };
+
+    pinctrl_xec0: xecgrp {
+        nuclei,pins = <
+            PAD16_G0_HS0_XEC_GEN20_MDIO
+            PAD17_G0_HS0_XEC_GEN20_MDC
+            PAD18_G0_HS0_XEC_GEN20_GMII_TXEN
+            PAD21_G0_HS0_XEC_GEN20_GMII_TXD3
+            PAD22_G1_HS0_XEC_GEN20_GMII_TXD2
+            PAD23_G1_HS0_XEC_GEN20_GMII_TXD1
+            PAD24_G1_HS0_XEC_GEN20_GMII_TXD0
+            PAD25_G1_HS0_XEC_GEN20_XMII_TXC
+            PAD26_G1_HS0_XEC_GEN20_GMII_RXC
+            PAD27_G1_HS0_XEC_GEN20_GMII_RXD3
+            PAD28_G1_HS0_XEC_GEN20_GMII_RXD2
+            PAD29_G1_HS0_XEC_GEN20_GMII_RXD1
+            PAD30_G1_HS0_XEC_GEN20_GMII_RXD0
+            PAD31_G1_HS0_XEC_GEN20_GMII_RXDV
+            PAD32_G1_HS0_XEC_GEN20_GMII_RXER
+            PAD33_G1_HS0_XEC_GEN20_GMII_COL
+            PAD34_G1_HS0_XEC_GEN20_GMII_CRS
+            PAD35_G1_HS0_XEC_GEN20_GMII_TXER
+        >;
+    };
+
+    pinctrl_disp: dispgrp {
+        nuclei,pins = <
+            PAD64_G3_HS0_DISP0_VS
+            PAD65_G3_HS0_DISP0_HS
+            PAD66_G3_HS0_DISP0_PIXCLK
+            PAD67_G3_HS0_DISP0_DE
+            PAD68_G3_HS0_DISP0_RED7
+            PAD69_G3_HS0_DISP0_RED6
+            PAD70_G3_HS0_DISP0_RED5
+            PAD71_G3_HS0_DISP0_RED4
+            PAD72_G3_HS0_DISP0_RED3
+            PAD73_G3_HS0_DISP0_RED2
+            PAD74_G3_HS0_DISP0_RED1
+            PAD75_G3_HS0_DISP0_RED0
+            PAD76_G3_HS0_DISP0_GREEN7
+            PAD77_G3_HS0_DISP0_GREEN6
+            PAD78_G3_HS0_DISP0_GREEN5
+            PAD79_G3_HS0_DISP0_GREEN4
+            PAD80_G3_HS0_DISP0_GREEN3
+            PAD81_G3_HS0_DISP0_GREEN2
+            PAD82_G3_HS0_DISP0_GREEN1
+            PAD83_G3_HS0_DISP0_GREEN0
+            PAD84_G3_HS0_DISP0_BLUE7
+            PAD85_G4_HS0_DISP0_BLUE6
+            PAD86_G4_HS0_DISP0_BLUE5
+            PAD87_G4_HS0_DISP0_BLUE4
+            PAD88_G4_HS0_DISP0_BLUE3
+            PAD89_G4_HS0_DISP0_BLUE2
+            PAD90_G4_HS0_DISP0_BLUE1
+            PAD91_G4_HS0_DISP0_BLUE0
+        >;
+    };
+
+    pinctrl_canfd0: canfd0grp {
+        nuclei,pins = <
+            PAD_LS(14, 0, XKAN0_TX)
+            PAD_LS(15, 0, XKAN0_RX)
+        >;
+    };
+};
+
+&lgpio {
+    /*
+     * Hardware IOMUX group for each GPIO (a GPIO can only select pads
+     * within its own group):
+     *   gpio  0~3  -> group 0, pads   0~21
+     *   gpio  4~7  -> group 1, pads  22~42
+     *   gpio  8~11 -> group 2, pads  43~63
+     *   gpio 12~15 -> group 3, pads  64~84
+     *   gpio 16~19 -> group 4, pads  85~105
+     *   gpio 20~23 -> group 5, pads 106~126
+     *   gpio 24~27 -> group 6, pads 127~147
+     *   gpio 28~31 -> group 7, pads 148~168
+     *
+     * Board GPIO-to-pad mapping, format: <&iomuxc gpio_base pad_base count>
+     *   gpio  0~1  -> pad  12~13
+     *   gpio  8~11 -> pad  49~52
+     *   gpio 16~19 -> pad  98~101
+     *   gpio 24~25 -> pad 127~128
+     *   gpio 28~31 -> pad 160~163
+     *
+     */
+    gpio-ranges = <&iomuxc 0 12 2>,
+                <&iomuxc 8 49 4>,
+                <&iomuxc 16 98 4>,
+                <&iomuxc 24 127 2>,
+                <&iomuxc 28 160 4>;
+    /* GPIOs not mapped in gpio-ranges: gpio 2~7, 12~15, 20~23, 26~27 */
+    gpio-reserved-ranges = <2 6>, <12 4>, <20 4>, <26 2>;
+};
+
+&advtimer2 {
+    pinctrl-names = "default";
+    pinctrl-0 = <&pinctrl_advtimer2>;
+    status = "okay";
+};
+
+&uart0 {
+    pinctrl-names = "default";
+    pinctrl-0 = <&pinctrl_uart0>;
+    status = "okay";
+};
+
+&canfd0 {
+    pinctrl-names = "default";
+    pinctrl-0 = <&pinctrl_canfd0>;
+    status = "okay";
+};
+
+&qspi2 {
+    pinctrl-names = "default";
+    pinctrl-0 = <&pinctrl_spi2>;
+    status = "okay";
+
+    flash@0 {
+      compatible = "jedec,spi-nor";
+      reg = <0>;
+      spi-max-frequency = <1000000>;
+      m25p,fast-read;
+      spi-tx-bus-width = <1>;
+      spi-rx-bus-width = <1>;
+    };
+};
+
+&mmc0 {
+    pinctrl-names = "default";
+    pinctrl-0 = <&pinctrl_sdio0>;
+    cd-gpios = <&lgpio 0 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+    status = "okay";
+};
+
+&eth100m {
+    pinctrl-names = "default";
+    pinctrl-0 = <&pinctrl_xec0>;
+    /*local-mac-address = [00 2b 20 21 03 24];*/
+    phy-handle = <&rtl8201f>;
+    phy-mode = "mii";
+    desc_mem = <&xec0_desc_memory>;
+    status = "disabled";
+
+    mdio {
+        compatible = "snps,dwmac-mdio";
+        #address-cells = <1>;
+        #size-cells = <0>;
+
+        rtl8201f: ethernet-phy@1 {
+            compatible = "ethernet-phy-ieee802.3-c22";
+            reg = <1>;
+        };
+    };
+};
+
+&eth1000m {
+    /*local-mac-address = [00 2b 20 21 03 23];*/
+    phy-handle = <&rtl8211f>;
+    phy-mode = "gmii";
+    desc_mem = <&xec1_desc_memory>;
+    status = "okay";
+
+    mdio {
+        compatible = "snps,dwmac-mdio";
+        #address-cells = <1>;
+        #size-cells = <0>;
+
+        rtl8211f: ethernet-phy@0 {
+            compatible = "ethernet-phy-ieee802.3-c22";
+            reg = <0>;
+        };
+    };
+};
+
+&usb0 {
+    status = "okay";
+};
+
+&usb1 {
+    status = "okay";
+};

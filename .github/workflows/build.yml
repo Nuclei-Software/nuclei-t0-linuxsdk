@@ -1,0 +1,102 @@
+# This is a basic workflow to help you get started with Actions
+
+name: Build and Test Linux SDK
+
+# auto cancel previous in-progress job
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# Controls when the action will run. Triggers the workflow on push or pull request
+# events but only for the dev_* branch
+on:
+  push:
+    branches: [ dev* ]
+    paths-ignore:
+    - README.md
+    - LICENSE
+    - .gitlab-ci.yml
+    - .gitignore
+  pull_request:
+    branches: [ dev_* ]
+
+# A workflow run is made up of one or more jobs that can run sequentially or in parallel
+jobs:
+  # This workflow contains a single job called "build"
+  build:
+    name: build for ${{ matrix.soc }} - ${{ matrix.core }} - ${{ matrix.boot_mode }}
+    runs-on: ubuntu-22.04
+    strategy:
+      matrix:
+        soc: [t0soc]
+        core: [ux900fd]
+        boot_mode: [sd]
+
+    # Steps represent a sequence of tasks that will be executed as part of the job
+    steps:
+      # Checks-out your repository under $GITHUB_WORKSPACE, so your job can access it
+      - name: Checkout Linux SDK Code
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Tarball source
+        run: |
+          base=$(basename $PWD)
+          cd ..
+          tar czvf source.tar.gz --exclude-vcs -C $base .
+          mv source.tar.gz $base/
+
+      - name: Upload source
+        if: matrix.core == 'ux900fd' && matrix.boot_mode == 'sd' && matrix.soc == 't0soc'
+        uses: actions/upload-artifact@v4
+        with:
+          name: nuclei_linux_sdk_source
+          path: source.tar.gz
+        # continue build on error
+        continue-on-error: true
+
+      - name: Caching packages
+        uses: actions/cache@v4
+        with:
+          path: buildroot/dl
+          key: build
+
+      # Install dependendenc
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install build-essential git autotools-dev cmake texinfo bison minicom flex liblz4-tool \
+            libgmp-dev libmpfr-dev libmpc-dev gawk libz-dev libssl-dev device-tree-compiler libncursesw5-dev libncursesw5 \
+            python3 python3-pip
+          sudo pip3 install git-archive-all
+          mkdir -p buildroot/dl
+
+      # Build bootimages
+      - name: Build bootimages for ${{ matrix.soc }} - ${{ matrix.core }} - ${{ matrix.boot_mode }}
+        run: |
+          export SOC=${{ matrix.soc }} CORE=${{ matrix.core }} BOOT_MODE=${{ matrix.boot_mode }}
+          make genstamp
+          make freeloader
+          make bootimages
+          echo ">>> Reset workaround and source code"
+          git reset --hard
+          echo "Generate freeloader and boot images"
+          make genboot
+
+      - name: Upload bootimages for ${{ matrix.soc }} - ${{ matrix.core }} - ${{ matrix.boot_mode }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: bootimages_${{ matrix.soc }}_${{ matrix.core }}_${{ matrix.boot_mode }}
+          path: |
+            work/${{ matrix.soc }}/boot.zip
+            work/${{ matrix.soc }}/freeloader/freeloader.elf
+            work/${{ matrix.soc }}/buildstamp.txt
+
+      - name: Upload cached packages
+        if: matrix.core == 'ux900fd' && matrix.boot_mode == 'sd' && matrix.soc == 't0soc'
+        uses: actions/upload-artifact@v4
+        with:
+          name: build_caching
+          path: |
+            buildroot/dl

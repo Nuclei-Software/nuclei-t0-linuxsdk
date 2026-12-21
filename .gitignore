@@ -1,0 +1,14 @@
+work/*
+backup*
+release*
+toolchain*
+snapshot*
+GENERATED*
+.vscode
+buildroot/dl
+*.tar.xz
+*.tar
+*.zip
+*.tar.gz
+*.elf
+*.o

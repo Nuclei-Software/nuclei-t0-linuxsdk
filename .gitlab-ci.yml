@@ -1,0 +1,215 @@
+variables:
+    GIT_SUBMODULE_STRATEGY: recursive
+    GET_SOURCES_ATTEMPTS: 5
+    GIT_STRATEGY: fetch
+    FF_USE_FASTZIP: "true"
+    SHARELOC: "/home/xl_ci/linuxsdk/"
+
+workflow:
+  rules:
+    - if: $CI_COMMIT_MESSAGE =~ /draft|wip|stash/i
+      when: never
+    # open merge quest and request target branch is dev_nuclei*
+    - if: $CI_MERGE_REQUEST_TARGET_BRANCH_NAME =~ /dev_nuclei*/ && $CI_PIPELINE_SOURCE == "merge_request_event"
+    # no open merge request and branch pipeline
+    - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS
+      when: never
+    - if: $CI_COMMIT_BRANCH =~ /master|develop|dev_nuclei*|feature\/.|/
+
+before_script:
+    - source /home/share/devtools/env.sh
+
+stages:
+    - build
+    - manual
+
+cache:
+    paths:
+        - buildroot/dl
+
+.snippet_build_sdk: &snippet_build_sdk
+    - echo ">>Clean previous build workspace"
+    - make clean
+    - echo ">>Show help message for $SOC - $CORE - $BOOT_MODE"
+    - make help
+    - echo ">>Build buildroot_initramfs_sysroot for $CORE"
+    - |
+        make -j buildroot_initramfs_sysroot > >(tee build_sysroot.log |grep '>>>') || {
+            echo 'Show last 200 lines of build log'
+            tail -n 200 build_sysroot.log
+            xz -f -z build_sysroot.log
+            exit 1
+        }
+    - xz -f -z build_sysroot.log
+    - echo ">>Build multiple prefetch freeloader for $SOC - $CORE - $BOOT_MODE"
+    - |
+        export MAKEOPTS="SOC=$SOC CORE=$CORE BOOT_MODE=${BOOT_MODE}"
+        export SELVAR0="CPU_HZ"
+        export VARLIST0="30000000,50000000,100000000"
+        export SELVAR1="SPFL1DCTRL1"
+        export VARLIST1="0x0,0x1f,0xf,0x3f"
+        bash .github/build_multiple_freeloader.sh > >(tee build_pref_freeloader.log) || {
+            xz -f -z build_pref_freeloader.log
+            exit 1
+        }
+        unset MAKEOPTS SELVAR0 VARLIST0 SELVAR1 VARLIST1
+    - echo ">>Build multiple prefetch freeloader for $SOC - $CORE - $BOOT_MODE for rvv extension"
+    - |
+        export MAKEOPTS="SOC=$SOC CORE=$CORE BOOT_MODE=${BOOT_MODE} RVV=y"
+        export SELVAR0="CPU_HZ"
+        export VARLIST0="30000000,50000000,100000000"
+        export SELVAR1="SPFL1DCTRL1"
+        export VARLIST1="0x0,0x1f,0xf,0x3f"
+        bash .github/build_multiple_freeloader.sh > >(tee build_pref_rvv_freeloader.log) || {
+            xz -f -z build_pref_rvv_freeloader.log
+            exit 1
+        }
+        unset MAKEOPTS SELVAR0 VARLIST0 SELVAR1 VARLIST1
+    - echo ">>Build multiple cache settings freeloader for $SOC - $CORE - $BOOT_MODE"
+    - |
+        export MAKEOPTS="SOC=$SOC CORE=$CORE BOOT_MODE=${BOOT_MODE}"
+        export SELVAR0="CPU_HZ"
+        export VARLIST0="30000000,50000000,100000000"
+        export SELVAR1="CACHE_CTRL"
+        export VARLIST1="0x100C1,0x10001"
+        bash .github/build_multiple_freeloader.sh > >(tee build_cache_freeloader.log) || {
+            xz -f -z build_cache_freeloader.log
+            exit 1
+        }
+        unset MAKEOPTS SELVAR0 VARLIST0 SELVAR1 VARLIST1
+    - xz -f -z build_cache_freeloader.log
+    - echo ">>Build freeloader for $SOC - $CORE - $BOOT_MODE"
+    - |
+        echo ">>>Build freeloader for default MHz"
+        make freeloader > >(tee build_freeloader.log) || {
+            xz -f -z build_freeloader.log
+            exit 1
+        }
+    - xz -f -z build_freeloader.log
+    - echo ">>Build and generate boot images for $SOC - $CORE - $BOOT_MODE"
+    - |
+        make -j bootimages > >(tee build_bootimages.log) || {
+            xz -f -z build_bootimages.log
+            exit 1
+        }
+    - xz -f -z build_bootimages.log
+    - |
+        genbootzip=work/${SOC}/genboot_artifacts_${CI_COMMIT_SHA::8}.zip
+        echo "Zip all generated boot images and freeloader elfs to ${genbootzip}"
+        rm -f ${genbootzip}
+        zip -r ${genbootzip} work/${SOC}/boot.zip work/${SOC}/freeloader/freeloader.elf work/${SOC}/freeloader_*.elf work/${SOC}/buildstamp.txt
+    - echo "Please find generated freeloaders in $SHARELOC/$(git describe --always)"
+
+.job_rules:
+    interruptible: true
+    # Rules are evaluated when the pipeline is created, and evaluated in order.
+    # When a match is found, no more rules are checked
+    rules:
+        - if: $CI_JOB_STAGE == "manual"
+          changes:
+            - conf/**/*
+            - .github/**/*
+            - Makefile*
+            - .gitlab-ci.yml
+            - buildroot
+            - opensbi
+            - freeloader
+            - linux
+            - u-boot
+          when: manual
+        - changes:
+            - conf/**/*
+            - .github/**/*
+            - Makefile*
+            - .gitlab-ci.yml
+            - buildroot
+            - opensbi
+            - freeloader
+            - linux
+            - u-boot
+    tags:
+        - env::shell
+        - net::outside
+        - user::xl_ci
+
+## Job template for build linux sdk
+.build_linux_sdk_template: &build_linux_sdk_job_def
+    extends: .job_rules
+    artifacts:
+        name: "bootimages-${SOC}-${CORE}-${BOOT_MODE}-${CI_COMMIT_SHA::8}"
+        paths:
+            - work/${SOC}/
+            - build_*.log.*
+        expire_in: 2 day
+    script:
+        - *snippet_build_sdk
+
+# Manual job template
+.build_linux_sdk_manual_template: &build_linux_sdk_manual_job_def
+    extends: .job_rules
+    # https://docs.gitlab.com/ci/jobs/job_control/#types-of-manual-jobs
+    allow_failure: true
+    artifacts:
+        name: "bootimages-${SOC}-${CORE}-${BOOT_MODE}-${CI_COMMIT_SHA::8}"
+        paths:
+            - work/${SOC}/freeloader/freeloader.elf
+            - work/${SOC}/boot.zip
+        expire_in: 2 day
+    script:
+        - export MAKEOPTS="${MAKEOPTS}"
+        - BUILDBOOTIMAGES=0 bash .github/build_sdk.sh
+
+release_sources:
+    extends: .job_rules
+    stage: build
+    variables:
+        SOC: "t0soc"
+    needs:
+        - job: build_ux900fd_sd
+    script:
+        - activate_swdev
+        - make SOC=$SOC snapshot
+        - snapshot_zip=($(ls -t1 GENERATED/snapshot/snapshot_*.zip))
+        - ls -lh ${snapshot_zip}
+        - linuxsdk_zip=linuxsdk_${CI_COMMIT_REF_NAME//\//\_}_${CI_COMMIT_SHA::8}.zip
+        - echo "Copy ${snapshot_zip} to ${linuxsdk_zip}"
+        - cp -f ${snapshot_zip} ${linuxsdk_zip}
+        # try to workaround ERROR: Uploading artifacts as "archive" to coordinator... 413 Request Entity Too Large
+        # when uploading artifacts, must exclude buildroot/dl/toolchain-external-custom/ folder
+        # because in gitlab-runner jobs, it is cached and many different versions are cached, this folder size is very big
+        # so it can easily exceed Maximum artifacts size(MB) settings in admin ci_cd page
+        - echo "Adding buildroot/dl folder into ${linuxsdk_zip}"
+        - zip -9 -ur ${linuxsdk_zip} buildroot/dl -x "buildroot/dl/toolchain-external-custom/*"
+        - ls -lh linuxsdk_*.zip
+    artifacts:
+        name: "nuclei_linuxsdk-job${CI_JOB_ID}_${CI_COMMIT_SHA::8}"
+        paths:
+            - linuxsdk_*_${CI_COMMIT_SHA::8}.zip
+        expire_in: 2 day
+
+## Job for build sdk
+# Build For ux900FD Core, with FPU, sd boot mode
+build_ux900fd_sd:
+    stage: build
+    dependencies:
+    variables:
+        SOC: "t0soc"
+        CORE: "ux900fd"
+        ARCH_EXT: ""
+        BOOT_MODE: "sd"
+    parallel:
+        matrix:
+            - SOC: ["t0soc"]
+    <<: *build_linux_sdk_job_def
+
+# Manual job for ux900fd sd
+build_ux900fd_sd_manual:
+    stage: manual
+    needs:
+        - job: build_ux900fd_sd
+    variables:
+        SOC: "t0soc"
+        CORE: "ux900fd"
+        ARCH_EXT: ""
+        BOOT_MODE: "sd"
+    <<: *build_linux_sdk_manual_job_def

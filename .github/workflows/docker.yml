@@ -1,0 +1,54 @@
+name: Build Linux SDK Docker Image
+
+# auto cancel previous in-progress job
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+on:
+  push:
+    branches: [ dev* ]
+    paths-ignore:
+    - README.md
+    - LICENSE
+    - .gitlab-ci.yml
+    - .gitignore
+  pull_request:
+    branches: [ dev* ]
+
+jobs:
+
+  # This workflow contains a single job called "build"
+  build:
+    name: build docker image
+    runs-on: ubuntu-latest
+
+    # Steps represent a sequence of tasks that will be executed as part of the job
+    steps:
+      # Checks-out your repository under $GITHUB_WORKSPACE, so your job can access it
+      - name: Checkout Linux SDK Code
+        uses: actions/checkout@v4
+        with:
+          submodules: false
+
+      - name: Build Docker Image
+        run: |
+          cd .github
+          docker build . -f linuxsdk.Dockerfile -t linuxsdk:${{github.ref_name}} --build-arg BRANCH=${{github.ref_name}}
+          docker images
+
+      - name: Test Docker Image
+        if: ${{ startsWith(github.ref_name, 'dev_') && github.event_name != 'pull_request' }}
+        run: |
+         # docker run -i linuxsdk:${{github.ref_name}} bash run_qemu.sh
+          echo "The Image is for T0 SOC, cannot run on docker."
+
+      - name: Publish Docker Image
+        if: ${{ github.event_name != 'pull_request' }}
+        run: |
+          echo "Login to docker hub"
+          docker login -u ${{ secrets.DOCKER_USER }} -p ${{ secrets.DOCKER_PWD }} docker.io
+          DOCKER_REPO=docker.io/nucleisoftware/linuxsdk
+          docker tag linuxsdk:${{github.ref_name}} ${DOCKER_REPO}:${{github.ref_name}}
+          docker push ${DOCKER_REPO}:${{github.ref_name}}
+          echo "Docker image is pushed to https://hub.docker.com/r/nucleisoftware/linuxsdk , tag ${{github.ref_name}}"
