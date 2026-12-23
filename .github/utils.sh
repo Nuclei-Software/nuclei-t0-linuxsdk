@@ -134,9 +134,7 @@ function link_latest_freeloader() {
         echo "Maybe a tag commit or merge request commit, ignore it!"
         return
     fi
-    if [ "x${CI_COMMIT_BRANCH}" == "xdev_nuclei_6.1" ] ; then
-        tag=latest_6.1
-    elif [ "x${CI_COMMIT_BRANCH}" != "xdev_nuclei_next" ] ; then
+    if [ "x${CI_COMMIT_BRANCH}" != "xmain" ] ; then
         tag=$CI_COMMIT_REF_SLUG
     fi
     echo "Link $tag to $SYNCDIR for ${CI_COMMIT_BRANCH}"
