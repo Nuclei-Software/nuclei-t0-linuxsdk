@@ -7,14 +7,14 @@ concurrency:
 
 on:
   push:
-    branches: [ dev* ]
+    branches: [ main, dev* ]
     paths-ignore:
     - README.md
     - LICENSE
     - .gitlab-ci.yml
     - .gitignore
   pull_request:
-    branches: [ dev* ]
+    branches: [ main, dev* ]
 
 jobs:
 
@@ -38,7 +38,7 @@ jobs:
           docker images
 
       - name: Test Docker Image
-        if: ${{ startsWith(github.ref_name, 'dev_') && github.event_name != 'pull_request' }}
+        if: ${{ startsWith(github.ref_name, 'dev') && github.event_name != 'pull_request' }}
         run: |
          # docker run -i linuxsdk:${{github.ref_name}} bash run_qemu.sh
           echo "The Image is for T0 SOC, cannot run on docker."
@@ -49,6 +49,7 @@ jobs:
           echo "Login to docker hub"
           docker login -u ${{ secrets.DOCKER_USER }} -p ${{ secrets.DOCKER_PWD }} docker.io
           DOCKER_REPO=docker.io/nucleisoftware/linuxsdk
-          docker tag linuxsdk:${{github.ref_name}} ${DOCKER_REPO}:${{github.ref_name}}
-          docker push ${DOCKER_REPO}:${{github.ref_name}}
-          echo "Docker image is pushed to https://hub.docker.com/r/nucleisoftware/linuxsdk , tag ${{github.ref_name}}"
+          DOCKER_TAG=t0-${{github.ref_name}}
+          docker tag linuxsdk:${{github.ref_name}} ${DOCKER_REPO}:${DOCKER_TAG}
+          docker push ${DOCKER_REPO}:${DOCKER_TAG}
+          echo "Docker image is pushed to https://hub.docker.com/r/nucleisoftware/linuxsdk , tag ${DOCKER_TAG}"

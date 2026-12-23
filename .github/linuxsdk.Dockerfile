@@ -37,7 +37,7 @@ RUN pip3 cache purge
 # create USER with PASS
 ARG USER=nuclei
 ARG PASS=riscv123
-ARG BRANCH=dev_nuclei_next
+ARG BRANCH=main
 
 RUN groupadd --system $USER
 
@@ -50,14 +50,14 @@ USER $USER
 WORKDIR /home/$USER/
 
 # do shallow clone for main repo
-RUN git clone --depth 5 -b $BRANCH https://github.com/Nuclei-Software/nuclei-linux-sdk
+RUN git clone --depth 5 -b $BRANCH https://github.com/Nuclei-Software/nuclei-t0-linuxsdk
 
 # gitee mirror no longer works
-#RUN cd nuclei-linux-sdk && git remote add gitee https://gitee.com/Nuclei-Software/nuclei-linux-sdk
+#RUN cd nuclei-t0-linuxsdk && git remote add gitee https://gitee.com/Nuclei-Software/nuclei-t0-linuxsdk
 
 # only do shallow clone for submodule to reduce clone size
-RUN cd nuclei-linux-sdk && git submodule init && git submodule update --recursive --init --depth 5
+RUN cd nuclei-t0-linuxsdk && git submodule init && git submodule update --recursive --init --depth 5
 
-RUN cd nuclei-linux-sdk && make freeloader bootimages
+RUN cd nuclei-t0-linuxsdk && make freeloader bootimages
 
 CMD [ "/bin/bash" ]
