@@ -9,12 +9,12 @@ workflow:
   rules:
     - if: $CI_COMMIT_MESSAGE =~ /draft|wip|stash/i
       when: never
-    # open merge quest and request target branch is dev_nuclei*
-    - if: $CI_MERGE_REQUEST_TARGET_BRANCH_NAME =~ /dev_nuclei*/ && $CI_PIPELINE_SOURCE == "merge_request_event"
+    # open merge quest and request target branch is main or dev*
+    - if: $CI_MERGE_REQUEST_TARGET_BRANCH_NAME =~ /main|dev*/ && $CI_PIPELINE_SOURCE == "merge_request_event"
     # no open merge request and branch pipeline
     - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS
       when: never
-    - if: $CI_COMMIT_BRANCH =~ /master|develop|dev_nuclei*|feature\/.|/
+    - if: $CI_COMMIT_BRANCH =~ /master|develop|main|dev*|feature\/.|/
 
 before_script:
     - source /home/share/devtools/env.sh
@@ -40,44 +40,6 @@ cache:
             xz -f -z build_sysroot.log
             exit 1
         }
-    - xz -f -z build_sysroot.log
-    - echo ">>Build multiple prefetch freeloader for $SOC - $CORE - $BOOT_MODE"
-    - |
-        export MAKEOPTS="SOC=$SOC CORE=$CORE BOOT_MODE=${BOOT_MODE}"
-        export SELVAR0="CPU_HZ"
-        export VARLIST0="30000000,50000000,100000000"
-        export SELVAR1="SPFL1DCTRL1"
-        export VARLIST1="0x0,0x1f,0xf,0x3f"
-        bash .github/build_multiple_freeloader.sh > >(tee build_pref_freeloader.log) || {
-            xz -f -z build_pref_freeloader.log
-            exit 1
-        }
-        unset MAKEOPTS SELVAR0 VARLIST0 SELVAR1 VARLIST1
-    - echo ">>Build multiple prefetch freeloader for $SOC - $CORE - $BOOT_MODE for rvv extension"
-    - |
-        export MAKEOPTS="SOC=$SOC CORE=$CORE BOOT_MODE=${BOOT_MODE} RVV=y"
-        export SELVAR0="CPU_HZ"
-        export VARLIST0="30000000,50000000,100000000"
-        export SELVAR1="SPFL1DCTRL1"
-        export VARLIST1="0x0,0x1f,0xf,0x3f"
-        bash .github/build_multiple_freeloader.sh > >(tee build_pref_rvv_freeloader.log) || {
-            xz -f -z build_pref_rvv_freeloader.log
-            exit 1
-        }
-        unset MAKEOPTS SELVAR0 VARLIST0 SELVAR1 VARLIST1
-    - echo ">>Build multiple cache settings freeloader for $SOC - $CORE - $BOOT_MODE"
-    - |
-        export MAKEOPTS="SOC=$SOC CORE=$CORE BOOT_MODE=${BOOT_MODE}"
-        export SELVAR0="CPU_HZ"
-        export VARLIST0="30000000,50000000,100000000"
-        export SELVAR1="CACHE_CTRL"
-        export VARLIST1="0x100C1,0x10001"
-        bash .github/build_multiple_freeloader.sh > >(tee build_cache_freeloader.log) || {
-            xz -f -z build_cache_freeloader.log
-            exit 1
-        }
-        unset MAKEOPTS SELVAR0 VARLIST0 SELVAR1 VARLIST1
-    - xz -f -z build_cache_freeloader.log
     - echo ">>Build freeloader for $SOC - $CORE - $BOOT_MODE"
     - |
         echo ">>>Build freeloader for default MHz"
@@ -98,7 +60,6 @@ cache:
         echo "Zip all generated boot images and freeloader elfs to ${genbootzip}"
         rm -f ${genbootzip}
         zip -r ${genbootzip} work/${SOC}/boot.zip work/${SOC}/freeloader/freeloader.elf work/${SOC}/freeloader_*.elf work/${SOC}/buildstamp.txt
-    - echo "Please find generated freeloaders in $SHARELOC/$(git describe --always)"
 
 .job_rules:
     interruptible: true
@@ -136,7 +97,7 @@ cache:
 .build_linux_sdk_template: &build_linux_sdk_job_def
     extends: .job_rules
     artifacts:
-        name: "bootimages-${SOC}-${CORE}-${BOOT_MODE}-${CI_COMMIT_SHA::8}"
+        name: "t0-bootimages-${SOC}-${CORE}-${BOOT_MODE}-${CI_COMMIT_SHA::8}"
         paths:
             - work/${SOC}/
             - build_*.log.*
@@ -150,7 +111,7 @@ cache:
     # https://docs.gitlab.com/ci/jobs/job_control/#types-of-manual-jobs
     allow_failure: true
     artifacts:
-        name: "bootimages-${SOC}-${CORE}-${BOOT_MODE}-${CI_COMMIT_SHA::8}"
+        name: "t0-bootimages-${SOC}-${CORE}-${BOOT_MODE}-${CI_COMMIT_SHA::8}"
         paths:
             - work/${SOC}/freeloader/freeloader.elf
             - work/${SOC}/boot.zip
@@ -182,7 +143,7 @@ release_sources:
         - zip -9 -ur ${linuxsdk_zip} buildroot/dl -x "buildroot/dl/toolchain-external-custom/*"
         - ls -lh linuxsdk_*.zip
     artifacts:
-        name: "nuclei_linuxsdk-job${CI_JOB_ID}_${CI_COMMIT_SHA::8}"
+        name: "nuclei_t0_linuxsdk-job${CI_JOB_ID}_${CI_COMMIT_SHA::8}"
         paths:
             - linuxsdk_*_${CI_COMMIT_SHA::8}.zip
         expire_in: 2 day
