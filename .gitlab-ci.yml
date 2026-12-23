@@ -143,7 +143,12 @@ release_sources:
         # buildroot/dl only exists when this job's runner has the local cache
         # saved by build_ux900fd_sd; runner-local cache is not shared between
         # different shell runners, so skip the update instead of failing the job.
-        - if [ -d buildroot/dl ] ; then zip -9 -ur ${linuxsdk_zip} buildroot/dl -x "buildroot/dl/toolchain-external-custom/*" ; else echo "WARNING: buildroot/dl not found on this runner, skip adding it to ${linuxsdk_zip}" ; fi
+        - |
+          if [ -d buildroot/dl ] ; then
+              zip -9 -ur ${linuxsdk_zip} buildroot/dl -x "buildroot/dl/toolchain-external-custom/*"
+          else
+              echo "WARNING: buildroot/dl not found on this runner, skip adding it to ${linuxsdk_zip}"
+          fi
         - ls -lh linuxsdk_*.zip
     artifacts:
         name: "nuclei_t0_linuxsdk-job${CI_JOB_ID}_${CI_COMMIT_SHA::8}"
