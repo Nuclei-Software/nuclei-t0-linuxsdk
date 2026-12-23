@@ -8,29 +8,28 @@ concurrency:
   cancel-in-progress: true
 
 # Controls when the action will run. Triggers the workflow on push or pull request
-# events but only for the dev_* branch
+# events but only for main and dev_* branch
 on:
   push:
-    branches: [ dev* ]
+    branches: [ main, dev* ]
     paths-ignore:
     - README.md
     - LICENSE
     - .gitlab-ci.yml
     - .gitignore
   pull_request:
-    branches: [ dev_* ]
+    branches: [ main, dev_* ]
 
 # A workflow run is made up of one or more jobs that can run sequentially or in parallel
 jobs:
   # This workflow contains a single job called "build"
   build:
-    name: build for ${{ matrix.soc }} - ${{ matrix.core }} - ${{ matrix.boot_mode }}
+    name: build for t0soc - ux900fd - sd
     runs-on: ubuntu-22.04
-    strategy:
-      matrix:
-        soc: [t0soc]
-        core: [ux900fd]
-        boot_mode: [sd]
+    env:
+      SOC: t0soc
+      CORE: ux900fd
+      BOOT_MODE: sd
 
     # Steps represent a sequence of tasks that will be executed as part of the job
     steps:
@@ -48,7 +47,6 @@ jobs:
           mv source.tar.gz $base/
 
       - name: Upload source
-        if: matrix.core == 'ux900fd' && matrix.boot_mode == 'sd' && matrix.soc == 't0soc'
         uses: actions/upload-artifact@v4
         with:
           name: nuclei_linux_sdk_source
@@ -73,9 +71,8 @@ jobs:
           mkdir -p buildroot/dl
 
       # Build bootimages
-      - name: Build bootimages for ${{ matrix.soc }} - ${{ matrix.core }} - ${{ matrix.boot_mode }}
+      - name: Build bootimages for t0soc - ux900fd - sd
         run: |
-          export SOC=${{ matrix.soc }} CORE=${{ matrix.core }} BOOT_MODE=${{ matrix.boot_mode }}
           make genstamp
           make freeloader
           make bootimages
@@ -84,17 +81,16 @@ jobs:
           echo "Generate freeloader and boot images"
           make genboot
 
-      - name: Upload bootimages for ${{ matrix.soc }} - ${{ matrix.core }} - ${{ matrix.boot_mode }}
+      - name: Upload bootimages for t0soc - ux900fd - sd
         uses: actions/upload-artifact@v4
         with:
-          name: bootimages_${{ matrix.soc }}_${{ matrix.core }}_${{ matrix.boot_mode }}
+          name: bootimages_t0soc_ux900fd_sd
           path: |
-            work/${{ matrix.soc }}/boot.zip
-            work/${{ matrix.soc }}/freeloader/freeloader.elf
-            work/${{ matrix.soc }}/buildstamp.txt
+            work/${{ env.SOC }}/boot.zip
+            work/${{ env.SOC }}/freeloader/freeloader.elf
+            work/${{ env.SOC }}/buildstamp.txt
 
       - name: Upload cached packages
-        if: matrix.core == 'ux900fd' && matrix.boot_mode == 'sd' && matrix.soc == 't0soc'
         uses: actions/upload-artifact@v4
         with:
           name: build_caching
