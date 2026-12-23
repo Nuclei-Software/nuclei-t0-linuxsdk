@@ -8,6 +8,13 @@ Hardware-level documentation (boot mode pins, DDR mapping, pinmux tables, regist
 details, etc.) is available in the
 [Nuclei T0 Ecosystem Chip documentation](https://doc.nucleisys.com/ecochip_t0/zh_CN/html/product_brief/index.html).
 
+The Quick Start and Development Manual are also available online on
+[doc.nucleisys.com](https://doc.nucleisys.com/ecochip_t0/zh_CN/html/linuxsdk/index.html)
+([中文快速上手](https://doc.nucleisys.com/ecochip_t0/zh_CN/html/linuxsdk/quickstart/index.html),
+[中文开发手册](https://doc.nucleisys.com/ecochip_t0/zh_CN/html/linuxsdk/manual/index.html),
+[English Quick Start](https://doc.nucleisys.com/ecochip_t0/en/html/linuxsdk/quickstart/index.html),
+[English Development Manual](https://doc.nucleisys.com/ecochip_t0/en/html/linuxsdk/manual/index.html)).
+
 ## SDK Manuals
 
 | Document | Language | Description |

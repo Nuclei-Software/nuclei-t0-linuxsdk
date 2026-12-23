@@ -1,6 +1,13 @@
 ﻿# Nuclei T0 Linux SDK
 
+[![Build Linux SDK](https://github.com/Nuclei-Software/nuclei-t0-linuxsdk/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/Nuclei-Software/nuclei-t0-linuxsdk/actions/workflows/build.yml)
+
 This document provides a practical overview of the Nuclei T0 Linux SDK. It covers the T0 SoC architecture, source download and build flow, the SDK directory layout and configuration points, generated output artifacts, and a quick Linux runtime example.
+
+For the full step-by-step usage guides, also maintained on [doc.nucleisys.com](https://doc.nucleisys.com/ecochip_t0/zh_CN/html/linuxsdk/quickstart/index.html), see:
+
+- [Nuclei T0 Linux SDK Quick Start 快速上手](https://doc.nucleisys.com/ecochip_t0/zh_CN/html/linuxsdk/quickstart/index.html) / [Development Manual 开发手册](https://doc.nucleisys.com/ecochip_t0/zh_CN/html/linuxsdk/manual/index.html)
+- [Nuclei T0 Linux SDK Quick Start (English)](https://doc.nucleisys.com/ecochip_t0/en/html/linuxsdk/quickstart/index.html) / [Development Manual (English)](https://doc.nucleisys.com/ecochip_t0/en/html/linuxsdk/manual/index.html)
 
 > For detailed hardware-specific information such as boot mode, pin configuration, DDR mapping, cluster memory layout, and exact startup behavior, please refer to the [Nuclei T0 Ecosystem Chip](https://doc.nucleisys.com/ecochip_t0/zh_CN/html/product_brief/index.html) documentation.
 
@@ -54,7 +61,7 @@ For the flash boot mode, the boot flow can be summarized as:
 
 ### 2.1 Recommended Host Environment
 
-- Host OS: Ubuntu 20.04 x86_64
+- Host OS: Ubuntu 20.04/22.04 x86_64
 - Build dependencies: see `.github/apt.txt` and `.github/pipreq.txt`
 - OpenOCD: Nuclei prebuilt version (recommended >= 2025.10)
 - `mtools`: version >= 4.0.24
@@ -148,14 +155,14 @@ What to rebuild afterwards depends on what was changed:
 
 The SDK generates output files under the `work/` directory. For a T0 build, the important artifacts include:
 
-- `work/t0soc/freeloader.elf`
+- `work/t0soc/freeloader/freeloader.elf`
 - `work/t0soc/boot/boot.scr`
 - `work/t0soc/boot/uImage.lz4`
 - `work/t0soc/boot/uInitrd.lz4`
 - `work/t0soc/boot/kernel.dtb`
 - `work/t0soc/boot.zip`
 
-The files under `work/t0soc/boot/` are typically copied to the root of the SD card. In contrast, `work/t0soc/freeloader.elf` is a first-stage bootloader image that must be programmed into the onboard NOR flash via JTAG.
+The files under `work/t0soc/boot/` are typically copied to the root of the SD card. In contrast, `work/t0soc/freeloader/freeloader.elf` is a first-stage bootloader image that must be programmed into the onboard NOR flash via JTAG.
 
 The SD card should be formatted to `FAT32` with a single partition.
 
@@ -185,7 +192,7 @@ The Linux SDK is organized as a top-level build environment that wraps the Linux
 
 The most important directories are:
 
-- `.github/`: CI assets and build helpers, including the host dependency lists (`apt.txt`, `pipreq.txt`, `ubuntu20.04.list`), the CI build scripts (`build_sdk.sh`, `build_multiple_freeloader.sh`, `utils.sh`), and the GitHub Actions workflows under `.github/workflows/`
+- `.github/`: CI assets and build helpers, including the host dependency lists (`apt.txt`, `pipreq.txt`), the CI build scripts (`build_sdk.sh`, `build_multiple_freeloader.sh`, `utils.sh`), the developer Docker image (`linuxsdk.Dockerfile`), and the GitHub Actions workflows under `.github/workflows/`
 - `buildroot/`: root filesystem build environment and generated rootfs content
 - `conf/`: SoC-specific configuration files for the SDK, including board and platform settings
 - `freeloader/`: first-stage bootloader sources and build-related files
@@ -207,7 +214,7 @@ All platform-level configuration lives under `conf/t0soc/`. The main entries are
 - `conf/t0soc/*config`: U-Boot, Linux kernel, and Buildroot `defconfig` files
 - `conf/t0soc/*.cfg`: OpenOCD configuration files used for JTAG programming and debugging
 - `conf/t0soc/uboot.cmd`: U-Boot boot script source, used to generate `boot.scr`
-- `conf/t0soc/opensbi/*.c`: OpenSBI platform initialization files. `custom.c` is copied into `opensbi/platform/generic/nuclei` during the build, which keeps platform-related handling convenient.
+- `conf/t0soc/opensbi/*.c`: OpenSBI platform initialization files. `customsoc.c` is copied into `opensbi/platform/generic/nuclei` during the build, which keeps platform-related handling convenient.
 
 #### 3.2.1 `Makefile`
 
@@ -690,6 +697,10 @@ If you run into an issue, please [create a new issue](https://github.com/Nuclei-
 ## 6. Reference
 
 - [Nuclei T0 Ecosystem Chip Documentation](https://doc.nucleisys.com/ecochip_t0/zh_CN/html/product_brief/index.html)
+- [Nuclei T0 Linux SDK Quick Start (中文)](https://doc.nucleisys.com/ecochip_t0/zh_CN/html/linuxsdk/quickstart/index.html)
+- [Nuclei T0 Linux SDK 开发手册 (中文)](https://doc.nucleisys.com/ecochip_t0/zh_CN/html/linuxsdk/manual/index.html)
+- [Nuclei T0 Linux SDK Quick Start (English)](https://doc.nucleisys.com/ecochip_t0/en/html/linuxsdk/quickstart/index.html)
+- [Nuclei T0 Linux SDK Development Manual (English)](https://doc.nucleisys.com/ecochip_t0/en/html/linuxsdk/manual/index.html)
 - [Buildroot Manual](https://buildroot.org/downloads/manual/manual.html)
 - [OpenSBI Documentation](https://github.com/riscv/opensbi#documentation)
 - [U-Boot Documentation](https://www.denx.de/wiki/U-Boot/Documentation)
